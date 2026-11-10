@@ -1,0 +1,20 @@
+# Compiled executables
+server/server
+client/client
+
+# Dynamic shared library
+common/libcommon.so
+
+# Test executables
+tests/hold_client
+tests/test_game
+tests/server_r02_before
+tests/test_r03_disconnect
+
+# Object files
+*.o
+
+# Temporary backups
+Makefile.bak
+server/*.bak
+client/*.bak

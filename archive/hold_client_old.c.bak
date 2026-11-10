@@ -1,0 +1,93 @@
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+
+#define SERVER_IP "127.0.0.1"
+#define PORT 8888
+
+int main(void)
+{
+    int client_fd;
+    struct sockaddr_in server_addr;
+    char buffer[1024];
+
+    // 建立 TCP Socket
+    client_fd = socket(AF_INET, SOCK_STREAM, 0);
+
+    if (client_fd < 0)
+    {
+        perror("socket failed");
+        return 1;
+    }
+
+    memset(&server_addr, 0, sizeof(server_addr));
+
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(PORT);
+
+    if (inet_pton(AF_INET, SERVER_IP,
+                  &server_addr.sin_addr) != 1)
+    {
+        fprintf(stderr, "Invalid server IP\n");
+        close(client_fd);
+        return 1;
+    }
+
+    // 連接 Server
+    if (connect(client_fd,
+                (struct sockaddr *)&server_addr,
+                sizeof(server_addr)) < 0)
+    {
+        perror("connect failed");
+        close(client_fd);
+        return 1;
+    }
+
+    printf("[Client PID: %ld] Connected!\n",
+           (long)getpid());
+
+    // 傳送訊息
+    const char *message = "Hello from Test Client!";
+
+    if (send(client_fd, message, strlen(message), 0) < 0)
+    {
+        perror("send failed");
+        close(client_fd);
+        return 1;
+    }
+
+    // 接收 Server 回覆
+    ssize_t bytes = recv(client_fd, buffer,
+                         sizeof(buffer) - 1, 0);
+
+    if (bytes <= 0)
+    {
+        if (bytes < 0)
+            perror("recv failed");
+        else
+            fprintf(stderr, "Server disconnected\n");
+
+        close(client_fd);
+        return 1;
+    }
+
+    buffer[bytes] = '\0';
+
+    printf("[Client PID: %ld] Server replied: %s\n",
+           (long)getpid(), buffer);
+
+    // 保持連線 90 秒
+    printf("[Client PID: %ld] Holding connection...\n",
+           (long)getpid());
+
+    sleep(90);
+
+    close(client_fd);
+
+    printf("[Client PID: %ld] Disconnected.\n",
+           (long)getpid());
+
+    return 0;
+}
